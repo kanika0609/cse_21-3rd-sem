@@ -92,4 +92,52 @@ const getNoteStats = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = { listNotes, getNoteStats };
+// GET /api/notes/:id
+const getNote = asyncHandler(async (req, res) => {
+  const note = await Note.findByIdAndUpdate(
+    req.params.id,
+    { $inc: { views: 1 } },
+    { new: true }
+  )
+    .select('-fileData')
+    .populate('uploadedBy', 'name');
+
+  if (!note) {
+    return res.status(404).json({ message: 'Note not found' });
+  }
+
+  return res.json(note);
+});
+
+// GET /api/notes/:id/download?inline=1
+const downloadNote = asyncHandler(async (req, res) => {
+  const note = await Note.findById(req.params.id).select(
+    '+fileData fileName mimeType'
+  );
+
+  if (!note || !note.fileData) {
+    return res.status(404).json({ message: 'Note file not found' });
+  }
+
+  const inline = req.query.inline === '1' || req.query.inline === 'true';
+
+  if (!inline) {
+    await Note.updateOne({ _id: note._id }, { $inc: { downloads: 1 } });
+  }
+
+  const safeName = String(note.fileName || 'note.pdf').replace(
+    /["\r\n]/g,
+    '_'
+  );
+
+  res.setHeader('Content-Type', note.mimeType || 'application/pdf');
+  res.setHeader(
+    'Content-Disposition',
+    `${inline ? 'inline' : 'attachment'}; filename="${safeName}"; filename*=UTF-8''${encodeURIComponent(safeName)}`
+  );
+  res.setHeader('Content-Length', note.fileData.length);
+  res.setHeader('Cache-Control', 'private, max-age=0, must-revalidate');
+  return res.send(note.fileData);
+});
+
+module.exports = { listNotes, getNoteStats, getNote, downloadNote };
