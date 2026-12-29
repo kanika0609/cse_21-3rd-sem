@@ -8,10 +8,17 @@ async function startMemoryServer() {
 
   // Loaded only when needed so local development uses a real MongoDB server.
   const { MongoMemoryServer } = require('mongodb-memory-server');
-  const options = { instance: { dbName: 'campusnotes' } };
+  const options = {
+    instance: { dbName: 'campusnotes' },
+    binary: {
+      downloadDir:
+        process.env.MONGOMS_DOWNLOAD_DIR ||
+        (process.env.VERCEL ? '/tmp/mongodb-binaries' : undefined)
+    }
+  };
 
-  if (process.env.MONGOMS_DOWNLOAD_DIR) {
-    options.binary = { downloadDir: process.env.MONGOMS_DOWNLOAD_DIR };
+  if (!options.binary.downloadDir) {
+    delete options.binary.downloadDir;
   }
 
   memoryServer = await MongoMemoryServer.create(options);
