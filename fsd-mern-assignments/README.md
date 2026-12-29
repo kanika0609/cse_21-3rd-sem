@@ -32,4 +32,14 @@ cd assignment-4-notes-portal && npm install && npm start      # backend
 cd assignment-4-notes-portal/client && npm install && npm run dev
 ```
 
-For Assignment 5, see its dedicated [README](./assignment-5-mern-notes-portal/README.md), which includes the **live deployment link** and full API documentation.
+For Assignment 5, see its dedicated [README](./assignment-5-mern-notes-portal/README.md), which includes the **live deployment links**, full API documentation, screenshots and setup steps.
+
+## Assignment 5 live links
+
+- **Live app:** https://campusnotes-web.vercel.app
+- **Live API:** https://campusnotes-api.vercel.app/api/health
+- **Demo account:** `demo@campusnotes.dev` / `demo1234`
+
+## CI checks
+
+Pushes and pull requests touching `fsd-mern-assignments/` run the GitHub Actions workflow in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml): server syntax checks for Assignments 1–4, Assignment 4 client build, Assignment 5 API smoke suite (44 checks with in-memory MongoDB) and Assignment 5 client unit tests + production build.
