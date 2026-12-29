@@ -72,7 +72,7 @@ assignment-5-mern-notes-portal/
 │   └── vercel.json             # SPA rewrites
 ├── server/                     # Express + Mongoose REST API
 │   ├── api/index.js            # Vercel serverless entry
-│   ├── scripts/                # seed + smoke-test (17 API checks)
+│   ├── scripts/                # seed + smoke-test (44 API checks)
 │   └── src/
 │       ├── config/db.js        # MongoDB connection / in-memory fallback
 │       ├── controllers/        # authController, noteController
@@ -82,7 +82,7 @@ assignment-5-mern-notes-portal/
 │       ├── utils/              # seed, sample PDFs, token, asyncHandler
 │       ├── app.js              # Express app
 │       └── server.js           # Local server entry
-└── docs/screenshots/           # Project screenshots
+└── docs/                       # Architecture, testing, deployment guides and screenshots
 ```
 
 ## Local setup
@@ -107,7 +107,8 @@ Useful scripts:
 ```bash
 npm run dev               # node --watch
 npm run seed              # seed demo user + sample notes manually
-npm run smoke             # 17-check API smoke test against API_URL
+npm run smoke             # 44-check API smoke test against API_URL
+npm run smoke:live        # run the same suite against the deployed API
 ```
 
 ### 2. Start the frontend
@@ -209,30 +210,33 @@ curl -O "https://campusnotes-api.vercel.app/api/notes/<NOTE_ID>/download"
 
 ## Testing
 
-The backend includes a 17-check smoke test that exercises health, stats, search, registration, login, profile, PDF upload, download, bookmarking, ownership updates, delete authorization and deletion.
+The backend includes a 44-check smoke test covering health, stats, search, filters, sorting, pagination, auth validation, PDF upload/download/preview, bookmark toggling, ownership rules and cleanup. The client has 4 unit tests for formatting helpers, plus a production build check.
 
 ```bash
 cd server
 npm run smoke                                  # local API at http://localhost:5000
 API_URL=http://localhost:5200 npm run smoke    # custom local port
-API_URL=https://campusnotes-api.vercel.app node scripts/smoke-test.mjs   # live deployment
+npm run smoke:live                             # live deployment
+
+cd ../client
+npm test                                       # formatting helper unit tests
+npm run build                                  # production build check
 ```
 
-All 17 checks pass against the live deployment.
+All 44 API checks and all 4 client unit tests pass. See [docs/TESTING.md](docs/TESTING.md) for the full test matrix and [.github/workflows/ci.yml](../../.github/workflows/ci.yml) for CI checks.
 
-Frontend production build check:
+## Documentation
 
-```bash
-cd client
-npm run build
-```
+- [Architecture guide](docs/ARCHITECTURE.md) – frontend/backend structure, data models, request flows and security notes.
+- [Testing guide](docs/TESTING.md) – 44-check API suite, client unit tests, build and browser verification.
+- [Deployment guide](docs/DEPLOYMENT.md) – Vercel deployment steps, verification and serverless database behaviour.
 
 ## Deployment notes
 
 - **Frontend** is deployed on Vercel from `client/` with `VITE_API_URL=https://campusnotes-api.vercel.app` and SPA rewrites in `client/vercel.json`.
 - **Backend** is deployed on Vercel from `server/` using `server/api/index.js` and `server/vercel.json`.
 - On Vercel, if `MONGODB_URI` is not configured, the API automatically starts a `mongodb-memory-server` instance and seeds the demo user and sample notes. Demo IDs and tokens are deterministic so bookmarks, uploads and login sessions work across serverless instances.
-- Data in the deployed in-memory demo resets when serverless instances cold-start. For persistent production storage, set `MONGODB_URI` to a MongoDB Atlas cluster in the Vercel project environment variables.
+- Data in the deployed in-memory demo resets when serverless instances cold-start. For persistent production storage, set `MONGODB_URI` to a MongoDB Atlas cluster in the Vercel project environment variables. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for details.
 
 ## Assignment 5 checklist
 
@@ -241,5 +245,6 @@ npm run build
 - [x] Responsive UI with screenshots
 - [x] Live deployed frontend and backend URLs
 - [x] Comprehensive README with setup, API docs and demo credentials
-- [x] Automated API smoke tests (17 passing checks)
+- [x] Automated API smoke tests (44 passing checks) and 4 client unit tests
+- [x] GitHub Actions CI workflow for all FSD assignments
 - [x] 50+ meaningful commits in the project history
