@@ -2,7 +2,10 @@ const User = require('../models/User');
 const Note = require('../models/Note');
 const { buildSamplePdf } = require('./samplePdfs');
 
+// Deterministic IDs keep the demo account and sample notes stable across
+// serverless instances that each start their own in-memory MongoDB.
 const DEMO_USER = {
+  _id: '65f000000000000000000001',
   name: 'Demo Student',
   email: 'demo@campusnotes.dev',
   password: 'demo1234'
@@ -10,6 +13,7 @@ const DEMO_USER = {
 
 const SAMPLE_NOTES = [
   {
+    _id: '65f000000000000000000101',
     title: 'FSD Node.js Notes',
     subject: 'Full Stack Development',
     semester: 'Semester 5',
@@ -29,6 +33,7 @@ const SAMPLE_NOTES = [
     ]
   },
   {
+    _id: '65f000000000000000000102',
     title: 'React Fundamentals',
     subject: 'React',
     semester: 'Semester 5',
@@ -49,6 +54,7 @@ const SAMPLE_NOTES = [
     ]
   },
   {
+    _id: '65f000000000000000000103',
     title: 'JavaScript Essentials',
     subject: 'JavaScript',
     semester: 'Semester 3',
@@ -87,6 +93,7 @@ async function seedDatabase() {
     const fileData = buildSamplePdf(sample.title, sample.lines);
 
     await Note.create({
+      _id: sample._id,
       title: sample.title,
       subject: sample.subject,
       semester: sample.semester,

@@ -33,7 +33,7 @@ const register = asyncHandler(async (req, res) => {
   });
 
   return res.status(201).json({
-    token: signToken(user._id),
+    token: signToken(user),
     user
   });
 });
@@ -56,7 +56,7 @@ const login = asyncHandler(async (req, res) => {
   }
 
   return res.json({
-    token: signToken(user._id),
+    token: signToken(user),
     user
   });
 });
