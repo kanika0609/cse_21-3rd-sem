@@ -1,4 +1,5 @@
 const Note = require('../models/Note');
+const User = require('../models/User');
 const asyncHandler = require('../utils/asyncHandler');
 
 const escapeRegex = (value) =>
@@ -140,4 +141,109 @@ const downloadNote = asyncHandler(async (req, res) => {
   return res.send(note.fileData);
 });
 
-module.exports = { listNotes, getNoteStats, getNote, downloadNote };
+const normalizeTags = (tags) => {
+  if (Array.isArray(tags)) {
+    return tags.map((tag) => String(tag).trim()).filter(Boolean).slice(0, 8);
+  }
+  if (typeof tags === 'string') {
+    return tags
+      .split(',')
+      .map((tag) => tag.trim())
+      .filter(Boolean)
+      .slice(0, 8);
+  }
+  return [];
+};
+
+// POST /api/notes (multipart/form-data with a "file" field)
+const createNote = asyncHandler(async (req, res) => {
+  const { title, subject, description = '', semester = 'General', tags } =
+    req.body;
+
+  if (!title || !subject) {
+    return res.status(400).json({ message: 'Title and subject are required' });
+  }
+
+  if (!req.file) {
+    return res.status(400).json({ message: 'A PDF file is required' });
+  }
+
+  const note = await Note.create({
+    title: String(title).trim(),
+    subject: String(subject).trim(),
+    description: String(description).trim(),
+    semester: String(semester || 'General').trim(),
+    tags: normalizeTags(tags),
+    fileName: req.file.originalname || 'notes.pdf',
+    fileSize: req.file.size,
+    mimeType: req.file.mimetype || 'application/pdf',
+    fileData: req.file.buffer,
+    uploadedBy: req.user._id
+  });
+
+  await note.populate('uploadedBy', 'name');
+  return res.status(201).json(note);
+});
+
+// PUT /api/notes/:id (owner only)
+const updateNote = asyncHandler(async (req, res) => {
+  const note = await Note.findById(req.params.id);
+
+  if (!note) {
+    return res.status(404).json({ message: 'Note not found' });
+  }
+
+  if (note.uploadedBy.toString() !== req.user._id.toString()) {
+    return res
+      .status(403)
+      .json({ message: 'You can only edit notes that you uploaded' });
+  }
+
+  const { title, subject, description, semester, tags } = req.body;
+
+  if (title !== undefined) note.title = String(title).trim();
+  if (subject !== undefined) note.subject = String(subject).trim();
+  if (description !== undefined) note.description = String(description).trim();
+  if (semester !== undefined) note.semester = String(semester || 'General').trim();
+  if (tags !== undefined) note.tags = normalizeTags(tags);
+
+  await note.save();
+  await note.populate('uploadedBy', 'name');
+
+  return res.json(note);
+});
+
+// DELETE /api/notes/:id (owner only)
+const deleteNote = asyncHandler(async (req, res) => {
+  const note = await Note.findById(req.params.id);
+
+  if (!note) {
+    return res.status(404).json({ message: 'Note not found' });
+  }
+
+  if (note.uploadedBy.toString() !== req.user._id.toString()) {
+    return res
+      .status(403)
+      .json({ message: 'You can only delete notes that you uploaded' });
+  }
+
+  await Promise.all([
+    Note.deleteOne({ _id: note._id }),
+    User.updateMany(
+      { bookmarks: note._id },
+      { $pull: { bookmarks: note._id } }
+    )
+  ]);
+
+  return res.json({ message: 'Note deleted successfully', id: note._id });
+});
+
+module.exports = {
+  listNotes,
+  getNoteStats,
+  getNote,
+  downloadNote,
+  createNote,
+  updateNote,
+  deleteNote
+};
