@@ -1,0 +1,17 @@
+{
+  "name": "assignment-2-student-rest-api",
+  "version": "1.0.0",
+  "description": "RESTful API with Express and MongoDB for student CRUD operations",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": ["express", "mongodb", "mongoose", "rest-api", "crud"],
+  "author": "Kanika Singh",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.21.2",
+    "mongoose": "^8.9.5"
+  }
+}
