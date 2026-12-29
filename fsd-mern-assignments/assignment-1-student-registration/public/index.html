@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Registration</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 480px;
+      margin: 48px auto;
+      padding: 0 16px;
+      color: #1f2937;
+    }
+    h2 { margin-bottom: 24px; }
+    label { display: block; margin-bottom: 4px; font-weight: 600; }
+    input {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 16px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      box-sizing: border-box;
+      font-size: 15px;
+    }
+    button {
+      padding: 10px 20px;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    button:hover { background: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <h2>Student Registration Form</h2>
+  <form action="/add-student" method="POST">
+    <label for="name">Name:</label>
+    <input id="name" type="text" name="name" required>
+
+    <label for="email">Email:</label>
+    <input id="email" type="email" name="email" required>
+
+    <label for="rollno">Roll Number:</label>
+    <input id="rollno" type="number" name="rollno" required>
+
+    <button type="submit">Save Student</button>
+  </form>
+</body>
+</html>
