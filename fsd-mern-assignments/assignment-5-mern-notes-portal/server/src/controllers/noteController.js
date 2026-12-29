@@ -238,6 +238,58 @@ const deleteNote = asyncHandler(async (req, res) => {
   return res.json({ message: 'Note deleted successfully', id: note._id });
 });
 
+// GET /api/notes/my (auth)
+const getMyNotes = asyncHandler(async (req, res) => {
+  const notes = await Note.find({ uploadedBy: req.user._id })
+    .select('-fileData')
+    .sort({ createdAt: -1 });
+
+  return res.json({ notes, total: notes.length });
+});
+
+// GET /api/notes/bookmarks (auth)
+const getBookmarkedNotes = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id);
+
+  if (!user) {
+    return res.status(404).json({ message: 'User not found' });
+  }
+
+  const notes = await Note.find({ _id: { $in: user.bookmarks } })
+    .select('-fileData')
+    .populate('uploadedBy', 'name')
+    .sort({ createdAt: -1 });
+
+  return res.json({ notes, total: notes.length });
+});
+
+// POST /api/notes/:id/bookmark (auth) - toggles bookmark
+const toggleBookmark = asyncHandler(async (req, res) => {
+  const note = await Note.findById(req.params.id).select('_id');
+
+  if (!note) {
+    return res.status(404).json({ message: 'Note not found' });
+  }
+
+  const user = req.user;
+  const existingIndex = user.bookmarks.findIndex(
+    (bookmarkId) => bookmarkId.toString() === note._id.toString()
+  );
+
+  let bookmarked;
+  if (existingIndex >= 0) {
+    user.bookmarks.pull(note._id);
+    bookmarked = false;
+  } else {
+    user.bookmarks.addToSet(note._id);
+    bookmarked = true;
+  }
+
+  await user.save();
+
+  return res.json({ bookmarked, bookmarks: user.bookmarks });
+});
+
 module.exports = {
   listNotes,
   getNoteStats,
@@ -245,5 +297,8 @@ module.exports = {
   downloadNote,
   createNote,
   updateNote,
-  deleteNote
+  deleteNote,
+  getMyNotes,
+  getBookmarkedNotes,
+  toggleBookmark
 };
