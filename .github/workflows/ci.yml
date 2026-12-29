@@ -1,0 +1,115 @@
+name: FSD MERN CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'fsd-mern-assignments/**'
+      - '.github/workflows/ci.yml'
+  pull_request:
+    paths:
+      - 'fsd-mern-assignments/**'
+      - '.github/workflows/ci.yml'
+
+jobs:
+  syntax-check:
+    name: Syntax check assignments 1-4
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Check server syntax
+        working-directory: fsd-mern-assignments
+        run: |
+          node --check assignment-1-student-registration/server.js
+          node --check assignment-2-student-rest-api/server.js
+          node --check assignment-3-graphql-api/server.js
+          node --check assignment-4-notes-portal/server.js
+
+      - name: Verify assignment 4 PDF files exist
+        working-directory: fsd-mern-assignments/assignment-4-notes-portal/files
+        run: |
+          test -f FSD-Node.pdf
+          test -f JavaScript-Notes.pdf
+          test -f React-Notes.pdf
+
+  assignment-4-client:
+    name: Build assignment 4 React client
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: fsd-mern-assignments/assignment-4-notes-portal/client
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: fsd-mern-assignments/assignment-4-notes-portal/client/package-lock.json
+
+      - run: npm ci
+      - run: npm run build
+
+  assignment-5-api:
+    name: Assignment 5 API smoke tests (44 checks)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: fsd-mern-assignments/assignment-5-mern-notes-portal/server
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: fsd-mern-assignments/assignment-5-mern-notes-portal/server/package-lock.json
+
+      - run: npm ci
+
+      - name: Start API and run smoke tests
+        run: |
+          USE_MEMORY_DB=true PORT=5200 node src/server.js > server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+          for i in $(seq 1 90); do
+            if curl -fsS http://localhost:5200/api/health > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          if ! curl -fsS http://localhost:5200/api/health > /dev/null; then
+            cat server.log
+            exit 1
+          fi
+          npm run smoke
+
+      - name: Show server log on failure
+        if: failure()
+        run: cat server.log
+
+  assignment-5-client:
+    name: Assignment 5 client tests and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: fsd-mern-assignments/assignment-5-mern-notes-portal/client
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: fsd-mern-assignments/assignment-5-mern-notes-portal/client/package-lock.json
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        env:
+          VITE_API_URL: https://campusnotes-api.vercel.app
