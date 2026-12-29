@@ -7,6 +7,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "smoke": "node scripts/smoke-test.mjs",
+    "smoke:live": "API_URL=https://campusnotes-api.vercel.app node scripts/smoke-test.mjs",
     "seed": "node scripts/seed.js"
   },
   "keywords": ["mern", "express", "mongodb", "mongoose", "notes", "pdf"],
